@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Ninja - Pro Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a0033 50%, #000 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            color: #fff;
+            position: relative;
+        }
+        
+        /* Animated background particles */
+        .bg-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            background: #00ffff;
+            border-radius: 50%;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .game-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #00ffff;
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 0.9rem;
+        }
+        
+        .username {
+            color: #00ffff;
+            font-weight: 700;
+        }
+        
+        .logout-btn {
+            background: rgba(255, 0, 100, 0.2);
+            border: 1px solid #ff0064;
+            color: #ff0064;
+            padding: 5px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255, 0, 100, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-weight: 700;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-bottom: 3px;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        
+        .game-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        .word {
+            position: absolute;
+            padding: 8px 16px;
+            background: linear-gradient(45deg, rgba(0, 255, 255, 0.2), rgba(255, 0, 255, 0.2));
+            border: 1px solid #00ffff;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            animation: fall linear;
+        }
+        
+        .word.typing {
+            background: linear-gradient(45deg, rgba(255, 215, 0, 0.3), rgba(255, 165, 0, 0.3));
+            border-color: #ffd700;
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+        
+        .word.correct {
+            background: linear-gradient(45deg, rgba(0, 255, 0, 0.3), rgba(50, 205, 50, 0.3));
+            border-color: #00ff00;
+            animation: explode 0.5s ease-out forwards;
+        }
+        
+        @keyframes fall {
+            from { transform: translateY(-100px); }
+            to { transform: translateY(calc(100vh + 100px)); }
+        }
+        
+        @keyframes explode {
+            0% { transform: scale(1.1); opacity: 1; }
+            50% { transform: scale(1.5) rotate(180deg); opacity: 0.7; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+        
+        .input-area {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid #00ffff;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .word-input {
+            flex: 1;
+            max-width: 500px;
+            padding: 15px 25px;
+            font-size: 1.3rem;
+            font-family: 'Orbitron', monospace;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ffff;
+            border-radius: 30px;
+            color: #fff;
+            text-align: center;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+        
+        .word-input:focus {
+            border-color: #ff00ff;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+            transform: scale(1.02);
+        }
+        
+        .power-up-btn, .pause-btn {
+            padding: 12px 20px;
+            background: linear-gradient(45deg, #ff6b00, #ff9500);
+            border: none;
+            border-radius: 20px;
+            color: #000;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', monospace;
+        }
+        
+        .power-up-btn:hover, .pause-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(255, 149, 0, 0.5);
+        }
+        
+        .power-up-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* Auth Screens */
+        .auth-screen, .category-screen, .game-over-screen, .start-screen, .leaderboard-screen, .pause-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(15px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .screen-title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #00ffff, #ff00ff, #ffff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .screen-subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            opacity: 0.8;
+            text-align: center;
+        }
+        
+        .form-container {
+            background: rgba(0, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid #00ffff;
+            margin-bottom: 20px;
+            min-width: 400px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #00ffff;
+            font-weight: 700;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1rem;
+            font-family: 'Orbitron', monospace;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ffff;
+            border-radius: 15px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: #ff00ff;
+            box-shadow: 0 0 15px rgba(255, 0, 255, 0.3);
+        }
+        
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 800px;
+            margin: 20px 0;
+        }
+        
+        .category-card {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1));
+            border: 2px solid #00ffff;
+            border-radius: 20px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 255, 255, 0.3);
+            border-color: #ff00ff;
+        }
+        
+        .category-card.selected {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.2));
+            border-color: #ffd700;
+            transform: translateY(-5px);
+        }
+        
+        .category-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #00ffff;
+        }
+        
+        .category-description {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .difficulty-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .difficulty-btn {
+            padding: 10px 20px;
+            background: rgba(0, 255, 255, 0.1);
+            border: 2px solid #00ffff;
+            border-radius: 15px;
+            color: #00ffff;
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .difficulty-btn:hover, .difficulty-btn.selected {
+            background: rgba(0, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .play-btn, .auth-btn {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(45deg, #00ffff, #ff00ff);
+            border: none;
+            border-radius: 30px;
+            color: #000;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            margin: 10px;
+        }
+        
+        .play-btn:hover, .auth-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.8);
+        }
+        
+        .secondary-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 2px solid #fff;
+        }
+        
+        .final-stats {
+            background: rgba(0, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid #00ffff;
+            margin-bottom: 30px;
+            text-align: center;
+            min-width: 400px;
+        }
+        
+        .final-stat {
+            margin: 10px 0;
+            font-size: 1.3rem;
+        }
+        
+        .lives-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .heart {
+            width: 16px;
+            height: 16px;
+            background: #ff0040;
+            transform: rotate(45deg);
+            position: relative;
+            animation: heartbeat 1s ease-in-out infinite;
+        }
+        
+        .heart:before,
+        .heart:after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            position: absolute;
+            background: #ff0040;
+            border-radius: 50%;
+        }
+        
+        .heart:before {
+            top: -8px;
+            left: 0;
+        }
+        
+        .heart:after {
+            left: -8px;
+            top: 0;
+        }
+        
+        @keyframes heartbeat {
+            0%, 100% { transform: rotate(45deg) scale(1); }
+            50% { transform: rotate(45deg) scale(1.1); }
+        }
+        
+        .combo-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 900;
+            color: #ffff00;
+            text-shadow: 0 0 20px rgba(255, 255, 0, 0.8);
+            z-index: 50;
+            animation: comboPopup 1s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes comboPopup {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -150%) scale(1); }
+        }
+        
+        .power-up-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 149, 0, 0.2);
+            border: 2px solid #ff9500;
+            border-radius: 15px;
+            padding: 10px 15px;
+            font-weight: 700;
+            animation: powerUpPulse 0.5s ease-out;
+        }
+        
+        @keyframes powerUpPulse {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .leaderboard-list {
+            background: rgba(0, 255, 255, 0.1);
+            border-radius: 20px;
+            border: 1px solid #00ffff;
+            padding: 20px;
+            min-width: 500px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            margin: 5px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border-left: 4px solid #00ffff;
+        }
+        
+        .leaderboard-item.current-user {
+            border-left-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+        
+        .leaderboard-rank {
+            font-weight: 900;
+            color: #ffd700;
+        }
+        
+        .auth-toggle {
+            margin-top: 20px;
+            color: #00ffff;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        
+        .auth-toggle:hover {
+            color: #ff00ff;
+        }
+        
+        .error-message {
+            color: #ff4757;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .success-message {
+            color: #2ed573;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-particles" id="particles"></div>
+    
+    <div class="game-container">
+        <!-- Authentication Screen -->
+        <div class="auth-screen" id="authScreen">
+            <h1 class="screen-title">TYPING NINJA</h1>
+            <p class="screen-subtitle">Pro Edition - Create Account to Continue</p>
+            
+            <div class="form-container">
+                <div id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label">Username:</label>
+                        <input type="text" class="form-input" id="loginUsername" placeholder="Enter username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password:</label>
+                        <input type="password" class="form-input" id="loginPassword" placeholder="Enter password">
+                    </div>
+                    <button class="auth-btn" onclick="login()">LOGIN</button>
+                    <div class="auth-toggle" onclick="toggleAuthMode()">Don't have an account? Register</div>
+                </div>
+                
+                <div id="registerForm" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Username:</label>
+                        <input type="text" class="form-input" id="registerUsername" placeholder="Choose username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email:</label>
+                        <input type="email" class="form-input" id="registerEmail" placeholder="Enter email">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password:</label>
+                        <input type="password" class="form-input" id="registerPassword" placeholder="Choose password">
+                    </div>
+                    <button class="auth-btn" onclick="register()">REGISTER</button>
+                    <div class="auth-toggle" onclick="toggleAuthMode()">Already have an account? Login</div>
+                </div>
+                
+                <div id="authMessage"></div>
+            </div>
+        </div>
+        
+        <!-- Category Selection Screen -->
+        <div class="category-screen" id="categoryScreen" style="display: none;">
+            <h1 class="screen-title">CHOOSE YOUR BATTLE</h1>
+            <p class="screen-subtitle">Select word category and difficulty</p>
+            
+            <div class="category-grid" id="categoryGrid">
+                <!-- Categories will be populated by JavaScript -->
+            </div>
+            
+            <div class="difficulty-selector">
+                <button class="difficulty-btn selected" onclick="selectDifficulty('easy')">EASY</button>
+                <button class="difficulty-btn" onclick="selectDifficulty('medium')">MEDIUM</button>
+                <button class="difficulty-btn" onclick="selectDifficulty('hard')">HARD</button>
+                <button class="difficulty-btn" onclick="selectDifficulty('expert')">EXPERT</button>
+            </div>
+            
+            <div>
+                <button class="play-btn" onclick="startGameWithSettings()">START BATTLE</button>
+                <button class="play-btn secondary-btn" onclick="showLeaderboard()">LEADERBOARD</button>
+            </div>
+        </div>
+        
+        <!-- Leaderboard Screen -->
+        <div class="leaderboard-screen" id="leaderboardScreen" style="display: none;">
+            <h1 class="screen-title">HALL OF FAME</h1>
+            <p class="screen-subtitle">Top Typing Ninjas</p>
+            
+            <div class="leaderboard-list" id="leaderboardList">
+                <!-- Leaderboard will be populated by JavaScript -->
+            </div>
+            
+            <button class="play-btn" onclick="hideLeaderboard()">BACK TO GAME</button>
+        </div>
+        
+        <!-- Pause Screen -->
+        <div class="pause-screen" id="pauseScreen" style="display: none;">
+            <h1 class="screen-title">PAUSED</h1>
+            <p class="screen-subtitle">Take a breather, ninja</p>
+            
+            <div>
+                <button class="play-btn" onclick="resumeGame()">RESUME</button>
+                <button class="play-btn secondary-btn" onclick="quitGame()">QUIT GAME</button>
+            </div>
+        </div>
+        
+        <div class="header" id="gameHeader" style="display: none;">
+            <div class="logo">TYPING NINJA</div>
+            <div class="user-info">
+                <span class="username" id="currentUsername"></span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">SCORE</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">LEVEL</div>
+                    <div class="stat-value" id="level">1</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">WPM</div>
+                    <div class="stat-value" id="wpm">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">STREAK</div>
+                    <div class="stat-value" id="streak">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">LIVES</div>
+                    <div class="lives-container" id="lives"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-area" id="gameArea" style="display: none;"></div>
+        
+        <div class="input-area" id="inputArea" style="display: none;">
+            <input type="text" class="word-input" id="wordInput" placeholder="Type the falling words..." autocomplete="off">
+            <button class="power-up-btn" id="powerUpBtn" onclick="activatePowerUp()">⚡ SLOW TIME</button>
+            <button class="pause-btn" onclick="pauseGame()">⏸ PAUSE</button>
+        </div>
+        
+        <div class="game-over-screen" id="gameOverScreen" style="display: none;">
+            <h1 class="screen-title">GAME OVER</h1>
+            <div class="final-stats">
+                <div class="final-stat">Final Score: <span id="finalScore">0</span></div>
+                <div class="final-stat">Level Reached: <span id="finalLevel">1</span></div>
+                <div class="final-stat">Max WPM: <span id="finalWPM">0</span></div>
+                <div class="final-stat">Words Typed: <span id="wordsTyped">0</span></div>
+                <div class="final-stat">Best Streak: <span id="bestStreak">0</span></div>
+            </div>
+            <div>
+                <button class="play-btn" onclick="restartGame()">PLAY AGAIN</button>
+                <button class="play-btn secondary-btn" onclick="showLeaderboard()">VIEW LEADERBOARD</button>
+                <button class="play-btn secondary-btn" onclick="backToCategories()">CHANGE CATEGORY</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Data
+        const wordCategories = {
+            programming: {
+                title: 'Programming',
+                description: 'Code like a ninja',
+                words: ['function', 'variable', 'array', 'object', 'string', 'boolean', 'integer', 'loop', 'condition', 'class', 'method', 'parameter', 'return', 'import', 'export', 'async', 'await', 'promise', 'callback', 'closure', 'scope', 'hoisting', 'prototype', 'constructor', 'inheritance', 'polymorphism', 'encapsulation', 'abstraction', 'algorithm', 'datastructure', 'recursion', 'iteration', 'binary', 'hexadecimal', 'compiler', 'interpreter', 'debug', 'syntax', 'semantic', 'lexical', 'parsing']
+            },
+            technology: {
+                title: 'Technology',
+                description: 'Modern tech terms',
+                words: ['artificial', 'intelligence', 'machine', 'learning', 'neural', 'network', 'algorithm', 'blockchain', 'cryptocurrency', 'quantum', 'computing', 'virtual', 'reality', 'augmented', 'cloud', 'computing', 'cybersecurity', 'encryption', 'database', 'server', 'client', 'protocol', 'bandwidth', 'latency', 'throughput', 'scalability', 'microservices', 'kubernetes', 'docker', 'devops', 'automation', 'robotics', 'sensor', 'internet', 'things', 'mobile', 'responsive', 'progressive', 'application', 'framework']
+            },
+            gaming: {
+                title: 'Gaming',
+                description: 'Level up your typing',
+                words: ['player', 'character', 'avatar', 'level', 'quest', 'mission', 'achievement', 'leaderboard', 'multiplayer', 'single', 'campaign', 'storyline', 'graphics', 'rendering', 'texture', 'polygon', 'frame', 'rate', 'loading', 'checkpoint', 'save', 'progress', 'upgrade', 'powerup', 'weapon', 'armor', 'inventory', 'crafting', 'guild', 'clan', 'tournament', 'esports', 'streaming', 'speedrun', 'glitch', 'patch', 'update', 'dlc', 'expansion', 'sandbox']
+            },
+            science: {
+                title: 'Science',
+                description: 'Discover the universe',
+                words: ['hypothesis', 'theory', 'experiment', 'observation', 'analysis', 'conclusion', 'variable', 'control', 'sample', 'population', 'statistics', 'correlation', 'causation', 'molecule', 'atom', 'electron', 'proton', 'neutron', 'element', 'compound', 'reaction', 'catalyst', 'enzyme', 'protein', 'genetic', 'evolution', 'mutation', 'adaptation', 'ecosystem', 'biodiversity', 'photosynthesis', 'respiration', 'gravity', 'momentum', 'energy', 'mass', 'velocity', 'acceleration', 'quantum', 'relativity']
+            },
+            business: {
+                title: 'Business',
+                description: 'Corporate terminology',
+                words: ['strategy', 'marketing', 'revenue', 'profit', 'investment', 'capital', 'equity', 'stakeholder', 'shareholder', 'dividend', 'portfolio', 'budget', 'forecast', 'analysis', 'metrics', 'performance', 'productivity', 'efficiency', 'optimization', 'automation', 'innovation', 'disruption', 'scalability', 'sustainability', 'competitive', 'advantage', 'market', 'share', 'customer', 'acquisition', 'retention', 'loyalty', 'branding', 'positioning', 'segmentation', 'targeting', 'conversion', 'engagement', 'partnership', 'acquisition']
+            },
+            random: {
+                title: 'Mixed Challenge',
+                description: 'Everything combined',
+                words: ['challenge', 'adventure', 'journey', 'destination', 'exploration', 'discovery', 'creativity', 'imagination', 'inspiration', 'motivation', 'determination', 'persistence', 'resilience', 'courage', 'confidence', 'success', 'achievement', 'excellence', 'mastery', 'expertise', 'knowledge', 'wisdom', 'understanding', 'clarity', 'focus', 'concentration', 'mindfulness', 'awareness', 'consciousness', 'enlightenment', 'transformation', 'evolution', 'progress', 'advancement', 'improvement', 'enhancement', 'refinement', 'perfection', 'harmony', 'balance']
+            }
+        };
+        
+        class TypingNinjaProEdition {
+            constructor() {
+                this.gameArea = document.getElementById('gameArea');
+                this.wordInput = document.getElementById('wordInput');
+                
+                this.currentUser = null;
+                this.selectedCategory = 'programming';
+                this.selectedDifficulty = 'easy';
+                this.currentWords = [];
+                
+                this.fallingWords = [];
+                this.score = 0;
+                this.level = 1;
+                this.lives = 5;
+                this.gameActive = false;
+                this.gamePaused = false;
+                this.wordsPerMinute = 0;
+                this.startTime = 0;
+                this.totalWordsTyped = 0;
+                this.maxWPM = 0;
+                this.combo = 0;
+                this.bestStreak = 0;
+                this.currentStreak = 0;
+                this.lastWordTime = 0;
+                
+                this.spawnRate = 2500;
+                this.fallSpeed = 10;
+                this.powerUpCooldown = 0;
+                this.slowTimeActive = false;
+                
+                this.difficultySettings = {
+                    easy: { spawnRate: 2500, fallSpeed: 10, lives: 5 },
+                    medium: { spawnRate: 2000, fallSpeed: 8, lives: 4 },
+                    hard: { spawnRate: 1500, fallSpeed: 6, lives: 3 },
+                    expert: { spawnRate: 1000, fallSpeed: 4, lives: 2 }
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.createParticles();
+                this.populateCategories();
+                this.loadUserData();
+                
+                this.wordInput.addEventListener('input', (e) => this.handleInput(e));
+                this.wordInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.checkWord();
+                    }
+                });
+                
+                this.gameArea.addEventListener('click', () => {
+                    if (this.gameActive && !this.gamePaused) {
+                        this.wordInput.focus();
+                    }
+                });
+                
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && this.gameActive) {
+                        this.pauseGame();
+                    }
+                    if (e.key === ' ' && e.ctrlKey && this.gameActive) {
+                        e.preventDefault();
+                        this.activatePowerUp();
+                    }
+                });
+            }
+            
+            createParticles() {
+                const particlesContainer = document.getElementById('particles');
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                    particle.style.width = (Math.random() * 4 + 2) + 'px';
+                    particle.style.height = particle.style.width;
+                    particle.style.animationDelay = Math.random() * 6 + 's';
+                    particlesContainer.appendChild(particle);
+                }
+            }
+            
+            populateCategories() {
+                const categoryGrid = document.getElementById('categoryGrid');
+                categoryGrid.innerHTML = '';
+                
+                Object.keys(wordCategories).forEach(key => {
+                    const category = wordCategories[key];
+                    const card = document.createElement('div');
+                    card.className = `category-card ${key === this.selectedCategory ? 'selected' : ''}`;
+                    card.onclick = () => this.selectCategory(key);
+                    
+                    card.innerHTML = `
+                        <div class="category-title">${category.title}</div>
+                        <div class="category-description">${category.description}</div>
+                    `;
+                    
+                    categoryGrid.appendChild(card);
+                });
+            }
+            
+            selectCategory(categoryKey) {
+                this.selectedCategory = categoryKey;
+                this.currentWords = wordCategories[categoryKey].words;
+                this.populateCategories();
+            }
+            
+            selectDifficulty(difficulty) {
+                this.selectedDifficulty = difficulty;
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.classList.remove('selected');
+                });
+                event.target.classList.add('selected');
+                
+                const settings = this.difficultySettings[difficulty];
+                this.spawnRate = settings.spawnRate;
+                this.fallSpeed = settings.fallSpeed;
+                this.lives = settings.lives;
+            }
+            
+            loadUserData() {
+                const users = JSON.parse(localStorage.getItem('typingNinjaUsers') || '{}');
+                const lastUser = localStorage.getItem('typingNinjaLastUser');
+                
+                if (lastUser && users[lastUser]) {
+                    this.showCategoryScreen();
+                    this.currentUser = users[lastUser];
+                    document.getElementById('currentUsername').textContent = this.currentUser.username;
+                    document.getElementById('gameHeader').style.display = 'flex';
+                } else {
+                    this.showAuthScreen();
+                }
+            }
+            
+            saveUserData() {
+                if (!this.currentUser) return;
+                
+                const users = JSON.parse(localStorage.getItem('typingNinjaUsers') || '{}');
+                
+                // Update user stats
+                this.currentUser.totalGames++;
+                this.currentUser.totalScore += this.score;
+                this.currentUser.totalWordsTyped += this.totalWordsTyped;
+                
+                if (this.score > this.currentUser.highScore) {
+                    this.currentUser.highScore = this.score;
+                }
+                if (this.maxWPM > this.currentUser.bestWPM) {
+                    this.currentUser.bestWPM = this.maxWPM;
+                }
+                if (this.bestStreak > this.currentUser.bestStreak) {
+                    this.currentUser.bestStreak = this.bestStreak;
+                }
+                
+                users[this.currentUser.username] = this.currentUser;
+                localStorage.setItem('typingNinjaUsers', JSON.stringify(users));
+            }
+            
+            showAuthScreen() {
+                document.getElementById('authScreen').style.display = 'flex';
+                document.getElementById('categoryScreen').style.display = 'none';
+                document.getElementById('gameHeader').style.display = 'none';
+            }
+            
+            showCategoryScreen() {
+                document.getElementById('authScreen').style.display = 'none';
+                document.getElementById('categoryScreen').style.display = 'flex';
+                document.getElementById('gameHeader').style.display = 'flex';
+                document.getElementById('leaderboardScreen').style.display = 'none';
+            }
+            
+            startGameWithSettings() {
+                document.getElementById('categoryScreen').style.display = 'none';
+                document.getElementById('gameArea').style.display = 'block';
+                document.getElementById('inputArea').style.display = 'flex';
+                this.startGame();
+            }
+            
+            startGame() {
+                this.gameActive = true;
+                this.gamePaused = false;
+                this.startTime = Date.now();
+                this.score = 0;
+                this.level = 1;
+                this.totalWordsTyped = 0;
+                this.maxWPM = 0;
+                this.combo = 0;
+                this.currentStreak = 0;
+                this.bestStreak = 0;
+                this.powerUpCooldown = 0;
+                
+                // Apply difficulty settings
+                const settings = this.difficultySettings[this.selectedDifficulty];
+                this.lives = settings.lives;
+                this.spawnRate = settings.spawnRate;
+                this.fallSpeed = settings.fallSpeed;
+                
+                this.updateDisplay();
+                this.updateLives();
+                this.wordInput.focus();
+                this.spawnWords();
+                this.gameLoop();
+                this.powerUpLoop();
+            }
+            
+            spawnWords() {
+                if (!this.gameActive || this.gamePaused) return;
+                
+                const word = this.currentWords[Math.floor(Math.random() * this.currentWords.length)];
+                const wordElement = document.createElement('div');
+                wordElement.className = 'word';
+                wordElement.textContent = word;
+                wordElement.style.left = Math.random() * (window.innerWidth - 200) + 'px';
+                
+                const currentFallSpeed = this.slowTimeActive ? this.fallSpeed * 2 : this.fallSpeed;
+                wordElement.style.animationDuration = currentFallSpeed + 's';
+                
+                this.gameArea.appendChild(wordElement);
+                this.fallingWords.push({
+                    element: wordElement,
+                    text: word,
+                    startTime: Date.now()
+                });
+                
+                setTimeout(() => this.spawnWords(), this.spawnRate / this.level);
+            }
+            
+            gameLoop() {
+                if (!this.gameActive) return;
+                
+                if (!this.gamePaused) {
+                    this.fallingWords = this.fallingWords.filter(wordObj => {
+                        const rect = wordObj.element.getBoundingClientRect();
+                        if (rect.top > window.innerHeight) {
+                            wordObj.element.remove();
+                            this.loseLife();
+                            this.currentStreak = 0;
+                            return false;
+                        }
+                        return true;
+                    });
+                    
+                    this.calculateWPM();
+                }
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            powerUpLoop() {
+                if (!this.gameActive) return;
+                
+                if (this.powerUpCooldown > 0) {
+                    this.powerUpCooldown--;
+                    document.getElementById('powerUpBtn').disabled = true;
+                    document.getElementById('powerUpBtn').textContent = `⚡ COOLDOWN (${Math.ceil(this.powerUpCooldown/60)})`;
+                } else {
+                    document.getElementById('powerUpBtn').disabled = false;
+                    document.getElementById('powerUpBtn').textContent = '⚡ SLOW TIME';
+                }
+                
+                setTimeout(() => this.powerUpLoop(), 1000);
+            }
+            
+            handleInput(e) {
+                const input = e.target.value.trim().toLowerCase();
+                
+                this.fallingWords.forEach(wordObj => {
+                    if (wordObj.text.toLowerCase().startsWith(input) && input !== '') {
+                        wordObj.element.classList.add('typing');
+                    } else {
+                        wordObj.element.classList.remove('typing');
+                    }
+                });
+            }
+            
+            checkWord() {
+                const input = this.wordInput.value.trim().toLowerCase();
+                
+                const matchingWord = this.fallingWords.find(wordObj => 
+                    wordObj.text.toLowerCase() === input
+                );
+                
+                if (matchingWord) {
+                    this.destroyWord(matchingWord);
+                    this.wordInput.value = '';
+                    this.updateScore();
+                    this.totalWordsTyped++;
+                    this.currentStreak++;
+                    if (this.currentStreak > this.bestStreak) {
+                        this.bestStreak = this.currentStreak;
+                    }
+                    this.checkCombo();
+                } else if (input !== '') {
+                    this.combo = 0;
+                    this.currentStreak = 0;
+                }
+                
+                this.updateDisplay();
+            }
+            
+            checkCombo() {
+                const currentTime = Date.now();
+                if (currentTime - this.lastWordTime < 1500) {
+                    this.combo++;
+                    if (this.combo >= 3) {
+                        this.showComboEffect();
+                    }
+                } else {
+                    this.combo = 1;
+                }
+                this.lastWordTime = currentTime;
+            }
+            
+            showComboEffect() {
+                const comboDiv = document.createElement('div');
+                comboDiv.className = 'combo-display';
+                comboDiv.textContent = `${this.combo}x COMBO!`;
+                document.body.appendChild(comboDiv);
+                
+                setTimeout(() => {
+                    comboDiv.remove();
+                }, 1000);
+            }
+            
+            activatePowerUp() {
+                if (this.powerUpCooldown > 0 || !this.gameActive || this.gamePaused) return;
+                
+                this.slowTimeActive = true;
+                this.powerUpCooldown = 1800; // 30 seconds
+                
+                // Show power-up effect
+                const powerUpDiv = document.createElement('div');
+                powerUpDiv.className = 'power-up-display';
+                powerUpDiv.textContent = '⚡ TIME SLOWED ⚡';
+                document.body.appendChild(powerUpDiv);
+                
+                // Slow down all current words
+                this.fallingWords.forEach(wordObj => {
+                    wordObj.element.style.animationDuration = (this.fallSpeed * 2) + 's';
+                });
+                
+                setTimeout(() => {
+                    this.slowTimeActive = false;
+                    powerUpDiv.remove();
+                    // Speed up words back to normal
+                    this.fallingWords.forEach(wordObj => {
+                        wordObj.element.style.animationDuration = this.fallSpeed + 's';
+                    });
+                }, 5000);
+            }
+            
+            destroyWord(wordObj) {
+                wordObj.element.classList.add('correct');
+                setTimeout(() => {
+                    wordObj.element.remove();
+                }, 500);
+                
+                this.fallingWords = this.fallingWords.filter(w => w !== wordObj);
+            }
+            
+            updateScore() {
+                const basePoints = 10;
+                const comboBonus = Math.max(0, this.combo - 1) * 5;
+                const levelBonus = this.level * 2;
+                const streakBonus = Math.floor(this.currentStreak / 5) * 10;
+                const difficultyMultiplier = {
+                    easy: 1, medium: 1.2, hard: 1.5, expert: 2
+                }[this.selectedDifficulty];
+                
+                const points = Math.floor((basePoints + comboBonus + levelBonus + streakBonus) * difficultyMultiplier);
+                this.score += points;
+                
+                // Level up every 300 points
+                const newLevel = Math.floor(this.score / 300) + 1;
+                if (newLevel > this.level) {
+                    this.level = newLevel;
+                    this.spawnRate = Math.max(500, this.spawnRate - 100);
+                    this.fallSpeed = Math.max(2, this.fallSpeed - 0.3);
+                }
+            }
+            
+            calculateWPM() {
+                const timeElapsed = (Date.now() - this.startTime) / 60000;
+                this.wordsPerMinute = Math.round(this.totalWordsTyped / timeElapsed);
+                if (this.wordsPerMinute > this.maxWPM) {
+                    this.maxWPM = this.wordsPerMinute;
+                }
+            }
+            
+            updateDisplay() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('level').textContent = this.level;
+                document.getElementById('wpm').textContent = this.wordsPerMinute || 0;
+                document.getElementById('streak').textContent = this.currentStreak;
+            }
+            
+            loseLife() {
+                this.lives--;
+                this.combo = 0;
+                this.updateLives();
+                
+                if (this.lives <= 0) {
+                    this.gameOver();
+                }
+            }
+            
+            updateLives() {
+                const livesContainer = document.getElementById('lives');
+                livesContainer.innerHTML = '';
+                for (let i = 0; i < this.lives; i++) {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart';
+                    livesContainer.appendChild(heart);
+                }
+            }
+            
+            pauseGame() {
+                if (!this.gameActive) return;
+                
+                this.gamePaused = true;
+                document.getElementById('pauseScreen').style.display = 'flex';
+                
+                // Pause all word animations
+                this.fallingWords.forEach(wordObj => {
+                    wordObj.element.style.animationPlayState = 'paused';
+                });
+            }
+            
+            resumeGame() {
+                this.gamePaused = false;
+                document.getElementById('pauseScreen').style.display = 'none';
+                this.wordInput.focus();
+                
+                // Resume all word animations
+                this.fallingWords.forEach(wordObj => {
+                    wordObj.element.style.animationPlayState = 'running';
+                });
+            }
+            
+            quitGame() {
+                this.gameActive = false;
+                this.gamePaused = false;
+                document.getElementById('pauseScreen').style.display = 'none';
+                this.fallingWords.forEach(wordObj => wordObj.element.remove());
+                this.fallingWords = [];
+                this.showCategoryScreen();
+                document.getElementById('gameArea').style.display = 'none';
+                document.getElementById('inputArea').style.display = 'none';
+            }
+            
+            gameOver() {
+                this.gameActive = false;
+                this.saveUserData();
+                
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalLevel').textContent = this.level;
+                document.getElementById('finalWPM').textContent = this.maxWPM;
+                document.getElementById('wordsTyped').textContent = this.totalWordsTyped;
+                document.getElementById('bestStreak').textContent = this.bestStreak;
+                document.getElementById('gameOverScreen').style.display = 'flex';
+                
+                this.fallingWords.forEach(wordObj => wordObj.element.remove());
+                this.fallingWords = [];
+            }
+            
+            restart() {
+                document.getElementById('gameOverScreen').style.display = 'none';
+                document.getElementById('gameArea').style.display = 'block';
+                document.getElementById('inputArea').style.display = 'flex';
+                this.startGame();
+            }
+            
+            backToCategories() {
+                document.getElementById('gameOverScreen').style.display = 'none';
+                document.getElementById('gameArea').style.display = 'none';
+                document.getElementById('inputArea').style.display = 'none';
+                this.showCategoryScreen();
+            }
+            
+            showLeaderboard() {
+                const users = JSON.parse(localStorage.getItem('typingNinjaUsers') || '{}');
+                const leaderboardList = document.getElementById('leaderboardList');
+                
+                // Sort users by high score
+                const sortedUsers = Object.values(users).sort((a, b) => b.highScore - a.highScore);
+                
+                leaderboardList.innerHTML = '';
+                
+                if (sortedUsers.length === 0) {
+                    leaderboardList.innerHTML = '<div style="text-align: center; padding: 20px;">No players yet!</div>';
+                } else {
+                    sortedUsers.slice(0, 10).forEach((user, index) => {
+                        const item = document.createElement('div');
+                        item.className = `leaderboard-item ${user.username === this.currentUser?.username ? 'current-user' : ''}`;
+                        
+                        item.innerHTML = `
+                            <div>
+                                <span class="leaderboard-rank">#${index + 1}</span>
+                                <strong>${user.username}</strong>
+                            </div>
+                            <div>
+                                <div>Score: ${user.highScore}</div>
+                                <div>WPM: ${user.bestWPM} | Streak: ${user.bestStreak}</div>
+                            </div>
+                        `;
+                        
+                        leaderboardList.appendChild(item);
+                    });
+                }
+                
+                document.getElementById('leaderboardScreen').style.display = 'flex';
+                document.getElementById('categoryScreen').style.display = 'none';
+                document.getElementById('gameOverScreen').style.display = 'none';
+            }
+            
+            hideLeaderboard() {
+                document.getElementById('leaderboardScreen').style.display = 'none';
+                document.getElementById('categoryScreen').style.display = 'flex';
+            }
+        }
+        
+        let game;
+        
+        // Authentication Functions
+        function toggleAuthMode() {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            
+            if (loginForm.style.display === 'none') {
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+            } else {
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+            }
+            
+            document.getElementById('authMessage').innerHTML = '';
+        }
+        
+        function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!username || !password) {
+                showAuthMessage('Please fill in all fields', 'error');
+                return;
+            }
+            
+            const users = JSON.parse(localStorage.getItem('typingNinjaUsers') || '{}');
+            
+            if (users[username] && users[username].password === password) {
+                game.currentUser = users[username];
+                localStorage.setItem('typingNinjaLastUser', username);
+                document.getElementById('currentUsername').textContent = username;
+                game.showCategoryScreen();
+                showAuthMessage('Login successful!', 'success');
+            } else {
+                showAuthMessage('Invalid username or password', 'error');
+            }
+        }
+        
+        function register() {
+            const username = document.getElementById('registerUsername').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            
+            if (!username || !email || !password) {
+                showAuthMessage('Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (username.length < 3) {
+                showAuthMessage('Username must be at least 3 characters', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showAuthMessage('Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            const users = JSON.parse(localStorage.getItem('typingNinjaUsers') || '{}');
+            
+            if (users[username]) {
+                showAuthMessage('Username already exists', 'error');
+                return;
+            }
+            
+            // Create new user
+            const newUser = {
+                username,
+                email,
+                password,
+                highScore: 0,
+                bestWPM: 0,
+                bestStreak: 0,
+                totalGames: 0,
+                totalScore: 0,
+                totalWordsTyped: 0,
+                joinDate: new Date().toISOString()
+            };
+            
+            users[username] = newUser;
+            localStorage.setItem('typingNinjaUsers', JSON.stringify(users));
+            localStorage.setItem('typingNinjaLastUser', username);
+            
+            game.currentUser = newUser;
+            document.getElementById('currentUsername').textContent = username;
+            game.showCategoryScreen();
+            showAuthMessage('Registration successful!', 'success');
+        }
+        
+        function logout() {
+            localStorage.removeItem('typingNinjaLastUser');
+            game.currentUser = null;
+            game.showAuthScreen();
+            
+            // Reset form fields
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('registerUsername').value = '';
+            document.getElementById('registerEmail').value = '';
+            document.getElementById('registerPassword').value = '';
+        }
+        
+        function showAuthMessage(message, type) {
+            const messageDiv = document.getElementById('authMessage');
+            messageDiv.innerHTML = `<div class="${type}-message">${message}</div>`;
+            
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 3000);
+        }
+        
+        // Game Control Functions
+        function selectDifficulty(difficulty) {
+            game.selectDifficulty(difficulty);
+        }
+        
+        function startGameWithSettings() {
+            game.startGameWithSettings();
+        }
+        
+        function pauseGame() {
+            game.pauseGame();
+        }
+        
+        function resumeGame() {
+            game.resumeGame();
+        }
+        
+        function quitGame() {
+            game.quitGame();
+        }
+        
+        function activatePowerUp() {
+            game.activatePowerUp();
+        }
+        
+        function restartGame() {
+            game.restart();
+        }
+        
+        function backToCategories() {
+            game.backToCategories();
+        }
+        
+        function showLeaderboard() {
+            game.showLeaderboard();
+        }
+        
+        function hideLeaderboard() {
+            game.hideLeaderboard();
+        }
+        
+        // Initialize Game
+        window.addEventListener('load', () => {
+            game = new TypingNinjaProEdition();
+        });
+    </script>
+</body>
+</html>
